@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Kiln engine room</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  *{box-sizing:border-box} html,body{margin:0;height:100%;background:#0b0c10;color:#e6e8f0;font:16px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+  .wrap{overflow:hidden;display:grid;grid-template-columns:1.6fr 1fr;height:100%}
+  iframe{border:0;width:100%;height:100%;background:#0d0e12}
+  .log{display:flex;flex-direction:column;border-left:1px solid #262932;min-width:0;min-height:0;height:100vh}
+  .bar{padding:10px 14px;border-bottom:1px solid #262932;font-weight:700;letter-spacing:.06em;color:#b9a8ff;display:flex;gap:10px;align-items:center}
+  .dot{width:9px;height:9px;border-radius:50%;background:#33d17a;box-shadow:0 0 10px #33d17a}
+  #out{flex:1;min-height:0;overflow:auto;padding:10px 14px;white-space:pre-wrap;word-break:break-word}
+  .l{opacity:0;transform:translateY(4px);animation:in .25s forwards;margin:0 0 5px}
+  @keyframes in{to{opacity:1;transform:none}}
+  .n{color:#cfd3dc} .hi{color:#ffcf5a;font-weight:700} .err{color:#ff7a7a} .ok{color:#33d17a} .dim{color:#8a8f9c}
+</style></head><body>
+<div class="wrap">
+  <iframe id="app" src="/"></iframe>
+  <div class="log"><div class="bar"><span class="dot"></span>KILN SERVER LOG · LIVE</div><div id="out"></div></div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search)
+  if (q.get('src')) document.getElementById('app').src = q.get('src')
+  const out = document.getElementById('out')
+  const cls = (l) => /ERROR|MODEL /.test(l) ? 'err' : /READY|LIVE|KILN/.test(l) ? 'ok' : /WRITE|DOMAIN|VISUAL/.test(l) ? 'hi' : /BUILD|EDIT/.test(l) ? 'n' : 'dim'
+  new EventSource('/api/log').onmessage = (e) => {
+    const line = JSON.parse(e.data), d = document.createElement('div')
+    d.className = 'l ' + cls(line); d.textContent = line; out.appendChild(d)
+    while (out.children.length > 60) out.firstChild.remove()
+    out.scrollTop = out.scrollHeight
+  }
+</script>
+</body></html>

@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiln: describe an app, get an app</title>
+<style>
+:root{--bg:#0d0e12;--panel:#15171d;--line:#262932;--ink:#eceef3;--dim:#8a8f9c;--acc:#7c5cff;--acc2:#b9a8ff;--ok:#33d17a;--bad:#ff5c6c;--r:12px}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#1c1f27;border-radius:9px;padding:7px 12px}
+button:hover{border-color:#3a3f4c}button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.pri:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:default}
+input,textarea,select{background:#0f1116;border:1px solid var(--line);border-radius:9px;padding:8px 10px;outline:none}
+input:focus,textarea:focus{border-color:var(--acc)}
+.side{width:230px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:14px;gap:10px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:18px;letter-spacing:-.3px;margin-bottom:6px}
+.logo i{width:26px;height:26px;border-radius:8px;background:conic-gradient(from 200deg,#7c5cff,#ff7ad9,#ffb86b,#7c5cff);display:block}
+.side h4{margin:10px 0 2px;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+#apps{overflow:auto;display:flex;flex-direction:column;gap:2px}
+#apps a{padding:7px 9px;border-radius:8px;color:var(--ink);text-decoration:none;display:flex;justify-content:space-between;gap:6px}
+#apps a:hover,#apps a.on{background:#1d2029}#apps small{color:var(--dim)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;margin-top:7px;flex:none}
+.main{flex:1;display:flex;min-width:0}
+.home{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;gap:18px}
+.home h1{font-size:44px;letter-spacing:-1.5px;margin:0;text-align:center;line-height:1.05}
+.home h1 span{background:linear-gradient(90deg,#b9a8ff,#ff7ad9,#ffb86b);-webkit-background-clip:text;color:transparent}
+.home p{color:var(--dim);margin:0}
+.box{width:min(720px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 60px #0008}
+.box textarea{border:0;background:transparent;resize:none;min-height:90px;font-size:16px;padding:6px}
+.row{display:flex;gap:8px;align-items:center}.grow{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:720px}
+.chips button{border-radius:99px;font-size:13px;color:var(--dim)}
+.chat{width:360px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column}
+.chat header{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.chat header b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.m{padding:9px 12px;border-radius:12px;max-width:92%;white-space:pre-wrap}
+.m.user{background:var(--acc);align-self:flex-end;color:#fff}.m.kiln{background:#1d2029;align-self:flex-start}
+.m.sys{align-self:center;color:var(--dim);font-size:12px;background:none}
+.compose{padding:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.compose textarea{min-height:64px;resize:none}
+.target{font-size:12px;background:#231d3d;border:1px solid #4a3d8f;color:var(--acc2);border-radius:8px;padding:5px 8px;display:none;justify-content:space-between;gap:8px}
+.work{flex:1;display:flex;flex-direction:column;min-width:0}
+.bar{display:flex;align-items:center;gap:6px;padding:9px 12px;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border-color:transparent;color:var(--dim)}.tabs button.on{background:#1d2029;color:var(--ink);border-color:var(--line)}
+.url{flex:1;min-width:0;color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.pane{flex:1;min-height:0;position:relative;display:none}.pane.on{display:block}
+.stage{position:absolute;inset:0;display:flex;justify-content:center;background:#090a0d;padding:14px}
+.stage iframe{border:0;background:#fff;border-radius:10px;width:100%;height:100%;transition:width .25s}
+.stage.mobile iframe{width:390px}
+pre{margin:0;padding:16px;overflow:auto;height:100%;font:12.5px/1.55 ui-monospace,Menlo,monospace;color:#cfd3dc;white-space:pre-wrap}
+.scroll{overflow:auto;height:100%;padding:16px}
+table{border-collapse:collapse;width:100%;font-size:12.5px;margin:6px 0 22px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+th{color:var(--dim);font-weight:500}
+h3{margin:4px 0 6px;font-size:14px}.muted{color:var(--dim)}
+.ver{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+.ver.cur{border-color:var(--acc)}
+.card{border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px;background:var(--panel)}
+.busy{position:absolute;inset:0;background:#0d0e12e6;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:5}
+.busy.on{display:flex}
+.spin{width:44px;height:44px;border-radius:50%;border:3px solid #2a2d38;border-top-color:var(--acc);animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+#busyLog{font:12px ui-monospace,Menlo,monospace;color:var(--dim);max-width:640px;text-align:left;white-space:pre-wrap}
+#clock{font:600 13px ui-monospace,Menlo,monospace;color:var(--acc2)}
+.err{position:absolute;left:24px;right:24px;bottom:24px;background:#2a1418;border:1px solid #6b2630;color:#ffc6cc;border-radius:10px;padding:10px 12px;display:none;gap:10px;align-items:center;z-index:4}
+.edit{position:absolute;right:24px;top:24px;width:280px;background:var(--panel);border:1px solid var(--acc);border-radius:12px;padding:12px;display:none;flex-direction:column;gap:8px;z-index:4;box-shadow:0 10px 40px #0009}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2029;border:1px solid var(--line);padding:9px 14px;border-radius:10px;display:none;z-index:9}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<nav class="side">
+  <div class="logo"><i></i>Kiln</div>
+  <button class="pri" onclick="go('')">+ New app</button>
+  <h4>Your apps</h4>
+  <div id="apps"></div>
+  <div class="grow"></div>
+  <div class="muted" style="font-size:12px">AI calls so far: <b id="calls">0</b><br><a href="/engine" target="_blank" style="color:var(--acc2)">Engine room</a></div>
+</nav>
+
+<main class="main" id="homeView">
+  <div class="home">
+    <h1>Describe an app.<br><span>Get a working app.</span></h1>
+    <p>Database, logins, AI, file uploads, email and a public link, all built in.</p>
+    <div class="box">
+      <textarea id="prompt" placeholder="An app where my clients book appointments and I see them on a calendar..."></textarea>
+      <div class="row"><span class="muted grow" style="font-size:12px">Kiln writes the code, the tables and the sample data.</span><button class="pri" id="buildBtn" onclick="build()">Build it ↑</button></div>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="busy" id="busyHome"><div class="spin"></div><b>Building your app <span id="clock"></span></b><div id="busyLog"></div></div>
+</main>
+
+<main class="main hide" id="appView">
+  <section class="chat">
+    <header><b id="appName"></b><button onclick="openPublished()" id="openLive" class="hide">Open live ↗</button></header>
+    <div id="msgs"></div>
+    <div class="compose">
+      <div class="target" id="target"><span>Editing the selected element</span><a href="#" onclick="clearTarget();return false" style="color:var(--acc2)">clear</a></div>
+      <textarea id="say" placeholder="Ask for a change: 'add a search box', 'make it dark'..."></textarea>
+      <div class="row"><span class="muted grow" style="font-size:12px">Every change is saved as a version.</span><button class="pri" id="sendBtn" onclick="chat()">Send</button></div>
+    </div>
+  </section>
+  <section class="work">
+    <div class="bar">
+      <div class="tabs row">
+        <button data-t="preview" class="on">Preview</button><button data-t="code">Code</button><button data-t="data">Data</button><button data-t="versions">Versions</button><button data-t="settings">Publish</button>
+      </div>
+      <div class="url" id="url"></div>
+      <button id="editBtn" title="Click any element in the preview to edit it">✎ Edit visually</button>
+      <button id="devBtn" title="Phone size">📱</button>
+      <button onclick="reloadPreview()" title="Reload">↻</button>
+      <button class="pri" onclick="tab('settings')">Publish</button>
+    </div>
+    <div class="pane on" id="p-preview">
+      <div class="stage" id="stage"><iframe id="frame"></iframe></div>
+      <div class="err" id="err"><span class="grow" id="errText"></span><button class="pri" onclick="fixError()">Fix it</button><button onclick="hideErr()">×</button></div>
+      <div class="edit" id="edit">
+        <b>Selected element</b>
+        <label class="muted" style="font-size:12px">Text</label><input id="eText">
+        <label class="muted" style="font-size:12px">Colour</label><select id="eColor"></select>
+        <div class="row"><button class="pri grow" onclick="applyVisual()">Apply</button><button onclick="askAboutTarget()">Ask AI</button><button onclick="closeEdit()">×</button></div>
+        <span class="muted" style="font-size:12px">Apply changes the code directly, no AI call.</span>
+      </div>
+    </div>
+    <div class="pane" id="p-code"><pre id="code"></pre></div>
+    <div class="pane" id="p-data"><div class="scroll" id="data"></div></div>
+    <div class="pane" id="p-versions"><div class="scroll" id="versions"></div></div>
+    <div class="pane" id="p-settings"><div class="scroll" id="settings"></div></div>
+    <div class="busy" id="busyApp"><div class="spin"></div><b>Changing your app</b><div id="busyLog2"></div></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id)
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+let app = null, editing = false, target = null, lastError = '', picked = null
+const EXAMPLES = ['A booking app for my salon, clients pick a time slot and I approve it', 'A habit tracker where each user logs in and sees only their own habits', 'A team feedback board with upvotes that update live', 'An AI recipe maker: type what is in my fridge, get a recipe, save favourites']
+$('chips').innerHTML = EXAMPLES.map((e) => `<button>${esc(e)}</button>`).join('')
+$('chips').onclick = (e) => { if (e.target.tagName === 'BUTTON') { $('prompt').value = e.target.textContent; $('prompt').focus() } }
+
+async function api(method, url, data) {
+  const res = await fetch(url, { method, headers: data ? { 'content-type': 'application/json' } : {}, body: data ? JSON.stringify(data) : undefined })
+  const out = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(out.error || res.statusText)
+  return out
+}
+function toast(t) { $('toast').textContent = t; $('toast').style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => ($('toast').style.display = 'none'), 2600) }
+
+// live server log while building
+let logTo = null
+new EventSource('/api/log').onmessage = (e) => {
+  if (!logTo) return
+  const el = $(logTo); el.textContent = (el.textContent + '\n' + JSON.parse(e.data)).split('\n').slice(-6).join('\n')
+}
+async function refreshUsage() { try { $('calls').textContent = (await api('GET', '/api/usage')).calls } catch {} }
+
+async function loadList() {
+  const list = await api('GET', '/api/apps')
+  $('apps').innerHTML = list.map((a) => `<a href="#${a.id}" class="${app?.id === a.id ? 'on' : ''}"><span>${esc(a.name)}</span>${a.published ? '<span class="dot" title="published"></span>' : ''}</a>`).join('') || '<span class="muted" style="font-size:12px">No apps yet</span>'
+  refreshUsage()
+}
+function go(id) { location.hash = id }
+window.onhashchange = route
+async function route() {
+  const id = location.hash.slice(1)
+  if (!id) { app = null; $('homeView').classList.remove('hide'); $('appView').classList.add('hide'); loadList(); return }
+  try { app = await api('GET', `/api/apps/${id}`) } catch { return go('') }
+  $('homeView').classList.add('hide'); $('appView').classList.remove('hide')
+  render(); loadList()
+}
+
+async function build() {
+  const prompt = $('prompt').value.trim()
+  if (prompt.length < 5) return toast('Describe the app in a sentence first')
+  $('buildBtn').disabled = true; $('busyHome').classList.add('on'); $('busyLog').textContent = ''; logTo = 'busyLog'
+  const t0 = Date.now(); const tick = setInterval(() => ($('clock').textContent = ((Date.now() - t0) / 1000).toFixed(0) + ' s'), 250)
+  try { const { id } = await api('POST', '/api/apps', { prompt }); $('prompt').value = ''; go(id) }
+  catch (e) { toast('Build failed: ' + e.message) }
+  finally { clearInterval(tick); $('buildBtn').disabled = false; $('busyHome').classList.remove('on'); logTo = null }
+}
+
+function render() {
+  $('appName').textContent = app.name
+  $('openLive').classList.toggle('hide', !app.published)
+  $('msgs').innerHTML = app.chat.map((m) => `<div class="m ${m.role}">${esc(m.text)}</div>`).join('')
+  $('msgs').scrollTop = 1e9
+  $('url').textContent = location.origin + `/preview/${app.id}/`
+  reloadPreview()
+  $('code').textContent = app.html
+  renderVersions(); renderSettings(); renderData()
+}
+function reloadPreview() { hideErr(); closeEdit(); $('frame').src = `/preview/${app.id}/?v=${app.current}&t=${Date.now()}` }
+
+document.querySelector('.tabs').onclick = (e) => { if (e.target.dataset.t) tab(e.target.dataset.t) }
+function tab(t) {
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t))
+  document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === 'p-' + t))
+  if (t === 'data') renderData()
+}
+$('devBtn').onclick = () => $('stage').classList.toggle('mobile')
+
+async function chat(text) {
+  const message = text || $('say').value.trim()
+  if (!message) return
+  $('sendBtn').disabled = true; $('busyApp').classList.add('on'); $('busyLog2').textContent = ''; logTo = 'busyLog2'
+  app.chat.push({ role: 'user', text: message }); $('msgs').innerHTML += `<div class="m user">${esc(message)}</div>`; $('msgs').scrollTop = 1e9
+  try {
+    await api('POST', `/api/apps/${app.id}/chat`, { message, element: target })
+    $('say').value = ''; clearTarget()
+    app = await api('GET', `/api/apps/${app.id}`); render(); tab('preview')
+  } catch (e) { toast('Change failed: ' + e.message) }
+  finally { $('sendBtn').disabled = false; $('busyApp').classList.remove('on'); logTo = null; refreshUsage() }
+}
+$('say').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); chat() } }
+$('prompt').onkeydown = (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) build() }
+
+// errors from inside the preview
+window.addEventListener('message', (e) => { if (e.data?.kiln === 'error') { lastError = e.data.message; $('errText').textContent = 'Your app hit an error: ' + lastError; $('err').style.display = 'flex' } })
+function hideErr() { $('err').style.display = 'none' }
+function fixError() { hideErr(); chat(`Fix this error that shows in the app: ${lastError}`) }
+
+// visual editing: click an element in the preview
+$('editBtn').onclick = () => { editing = !editing; $('editBtn').classList.toggle('pri', editing); hook() }
+$('frame').onload = hook
+function hook() {
+  const doc = $('frame').contentDocument
+  if (!doc || !doc.body) return
+  let style = doc.getElementById('kiln-edit-style')
+  if (!style) { style = doc.createElement('style'); style.id = 'kiln-edit-style'; doc.head.appendChild(style) }
+  style.textContent = editing ? '.kiln-hover{outline:2px dashed #7c5cff!important;outline-offset:2px;cursor:pointer}' : ''
+  if (doc.kilnHooked) return
+  doc.kilnHooked = true
+  doc.addEventListener('mouseover', (e) => { if (editing) e.target.classList.add('kiln-hover') }, true)
+  doc.addEventListener('mouseout', (e) => e.target.classList.remove('kiln-hover'), true)
+  doc.addEventListener('click', (e) => {
+    if (!editing) return
+    e.preventDefault(); e.stopPropagation()
+    e.target.classList.remove('kiln-hover')
+    pick(e.target)
+  }, true)
+}
+const COLORS = ['slate', 'gray', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink', 'rose']
+function pick(el) {
+  const cls = el.getAttribute('class') || ''
+  const color = cls.split(/\s+/).find((c) => /^(bg|text)-[a-z]+-\d{2,3}$/.test(c) && COLORS.includes(c.split('-')[1]))
+  const leaf = !el.children.length
+  picked = { el, cls, color, text: leaf ? el.textContent.trim() : '' }
+  $('eText').value = picked.text; $('eText').disabled = !leaf
+  $('eColor').innerHTML = color ? COLORS.map((c) => { const v = color.replace(/^(bg|text)-[a-z]+/, `$1-${c}`); return `<option ${v === color ? 'selected' : ''}>${v}</option>` }).join('') : '<option>no colour class here</option>'
+  $('eColor').disabled = !color
+  $('edit').style.display = 'flex'
+}
+function closeEdit() { $('edit').style.display = 'none'; picked = null }
+async function applyVisual() {
+  if (!picked) return
+  const body = { oldText: picked.text, newText: $('eText').value.trim(), classes: picked.cls.replace(/\s*kiln-hover/, '').trim(), oldColor: picked.color, newColor: picked.color ? $('eColor').value : null }
+  try { await api('POST', `/api/apps/${app.id}/visual`, body); app = await api('GET', `/api/apps/${app.id}`); render(); toast('Changed, no AI call needed') }
+  catch (e) { toast(e.message) }
+}
+function askAboutTarget() {
+  if (!picked) return
+  target = picked.el.outerHTML.replace(/\s*kiln-hover/, '').slice(0, 3000)
+  $('target').style.display = 'flex'; closeEdit(); $('say').focus()
+}
+function clearTarget() { target = null; $('target').style.display = 'none' }
+
+function renderVersions() {
+  $('versions').innerHTML = '<h3>Versions</h3><p class="muted">Every change is a version. Going back makes a new version, so nothing is lost.</p>' + app.versions.slice().reverse().map((v) => `
+    <div class="ver ${v.n === app.current ? 'cur' : ''}"><b>v${v.n}</b><span class="grow">${esc(v.note)}<br><span class="muted" style="font-size:12px">${new Date(v.at).toLocaleString()} · ${(v.size / 1024).toFixed(1)} KB</span></span>
+    <a href="/preview/${app.id}/?v=${v.n}" target="_blank" style="color:var(--acc2)">view</a>
+    ${v.n === app.current ? '<span class="muted">current</span>' : `<button onclick="rollback(${v.n})">Restore</button>`}</div>`).join('')
+}
+async function rollback(n) { await api('POST', `/api/apps/${app.id}/rollback`, { version: n }); app = await api('GET', `/api/apps/${app.id}`); render(); toast(`v${n} restored`) }
+
+async function renderData() {
+  if (!app) return
+  const d = await api('GET', `/api/apps/${app.id}/data`)
+  const tables = app.entities.map((e) => {
+    const rows = d.rows[e.name] || []
+    const cols = ['id', ...Object.keys(e.fields), 'created_by']
+    return `<h3>${esc(e.name)} <span class="muted">${rows.length} rows${e.ownerOnly ? ' · each user sees only their own' : ''}</span></h3>
+      <table><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr>${rows.slice(-50).map((r) => `<tr>${cols.map((c) => `<td title="${esc(r[c])}">${esc(typeof r[c] === 'object' ? JSON.stringify(r[c]) : r[c])}</td>`).join('')}</tr>`).join('')}</table>`
+  }).join('')
+  const fns = app.functions.length ? `<h3>Backend functions</h3><p>${app.functions.map((f) => `<code>${esc(f.name)}</code>`).join(' · ')}</p>` : ''
+  $('data').innerHTML = (tables || '<p class="muted">This app has no tables.</p>') + fns +
+    `<h3>Users <span class="muted">${d.users.length}</span></h3><table><tr><th>email</th><th>name</th><th>joined</th></tr>${d.users.map((u) => `<tr><td>${esc(u.email)}</td><td>${esc(u.name)}</td><td>${esc(u.created_date)}</td></tr>`).join('')}</table>` +
+    `<h3>Email outbox <span class="muted">${d.outbox.length}</span></h3><table><tr><th>to</th><th>subject</th><th>when</th></tr>${d.outbox.slice(-20).map((m) => `<tr><td>${esc(m.to)}</td><td>${esc(m.subject)}</td><td>${esc(m.at)}</td></tr>`).join('')}</table>`
+}
+
+function renderSettings() {
+  const p = app.published
+  const live = p ? `${location.origin}/p/${p.slug}/` : ''
+  $('settings').innerHTML = `
+    <div class="card"><h3>Publish</h3>
+      ${p ? `<p>Live at <a href="${live}" target="_blank" style="color:var(--acc2)">${live}</a> · version ${p.version}${p.version !== app.current ? ` <span class="muted">(you have newer changes: v${app.current})</span>` : ''}</p>` : '<p class="muted">Not published yet. Publishing freezes the current version at a public link.</p>'}
+      <div class="row"><input id="slug" placeholder="link name" value="${esc(p?.slug || app.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}"><button class="pri" onclick="publish()">${p ? 'Publish v' + app.current : 'Publish'}</button>${p ? '<button onclick="unpublish()">Unpublish</button>' : ''}</div></div>
+    <div class="card"><h3>Custom domain</h3><p class="muted">Add your domain, then point its DNS A record at this server. Kiln serves the published version on it.</p>
+      <div class="row"><input id="domain" placeholder="bookings.mysalon.com"><button onclick="addDomain()">Add</button></div>
+      <p>${(app.domains || []).map((d) => `<code>${esc(d)}</code>`).join(' · ')}</p></div>
+    <div class="card"><h3>App</h3><div class="row"><button onclick="duplicate()">Duplicate</button><button onclick="share()">Copy preview link</button><button onclick="del()" style="color:var(--bad)">Delete</button></div></div>`
+}
+async function publish() { try { await api('POST', `/api/apps/${app.id}/publish`, { slug: $('slug').value }); app = await api('GET', `/api/apps/${app.id}`); renderSettings(); $('openLive').classList.remove('hide'); loadList(); toast('Live!') } catch (e) { toast(e.message) } }
+async function unpublish() { await api('POST', `/api/apps/${app.id}/unpublish`); app = await api('GET', `/api/apps/${app.id}`); renderSettings(); loadList() }
+async function addDomain() { try { await api('POST', `/api/apps/${app.id}/domain`, { domain: $('domain').value }); app = await api('GET', `/api/apps/${app.id}`); renderSettings(); toast('Domain added') } catch (e) { toast(e.message) } }
+async function duplicate() { const { id } = await api('POST', `/api/apps/${app.id}/duplicate`); go(id); toast('Copied') }
+function share() { navigator.clipboard?.writeText(`${location.origin}/preview/${app.id}/`); toast('Preview link copied') }
+async function del() { if (!confirm(`Delete ${app.name}? This removes its data too.`)) return; await api('DELETE', `/api/apps/${app.id}`); go('') }
+function openPublished() { window.open(`/p/${app.published.slug}/`, '_blank') }
+route()
+</script>
+</body>
+</html>
