@@ -15,3 +15,6 @@ Times are taken from the shell clock and the server log.
 | 20:58 | Visual edit, roll-back to v1 (byte for byte), restore, publish at /p/habitflow/, custom domain checked with a Host header, duplicate. |
 | 20:59 | Team Feedback Board built in 41.5 s, with a backend function. A second viewer got live create and update events; topIdeas ran on the server in 1 ms. |
 | 21:00 | Visual editor tested by clicking: heading recoloured, no AI call. |
+
+## Filming day fix (14 Dec, 21:20)
+- While re-filming, gemini-3.5-flash-lite returned a page with no Tailwind tag, so the app showed unstyled. Fix: Kiln now adds the Tailwind tag when a page forgot it (`servePage`).

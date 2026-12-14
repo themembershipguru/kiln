@@ -298,9 +298,10 @@ async function runFunction(app, fn, input, user) {
 const aiText = async (p) => (await gemini(FAST_MODELS, { contents: [{ parts: [{ text: String(p).slice(0, 20000) }] }] })).text
 const aiJson = async (p) => JSON.parse((await gemini(FAST_MODELS, { contents: [{ parts: [{ text: String(p).slice(0, 20000) }] }], generationConfig: { responseMimeType: 'application/json' } })).text)
 
-// ---- serving a generated app: the SDK is put into the page, nothing else is changed
+// ---- serving a generated app: the SDK is put into the page (and Tailwind, if a smaller model forgot it)
 function servePage(res, app, v, mode) {
-  const inject = `<script>window.KILN={app:${JSON.stringify(app.id)},mode:${JSON.stringify(mode)}}</script><script src="/kiln-sdk.js"></script>`
+  const tw = /cdn\.tailwindcss\.com/.test(v.html) ? '' : '<script src="https://cdn.tailwindcss.com"></script>'
+  const inject = `<script>window.KILN={app:${JSON.stringify(app.id)},mode:${JSON.stringify(mode)}}</script><script src="/kiln-sdk.js"></script>${tw}`
   let html = v.html
   html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + inject) : inject + html
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
